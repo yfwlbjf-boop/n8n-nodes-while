@@ -1,0 +1,84 @@
+# n8n docker compose 配置文件
+# 简化版本，用于本地部署
+
+
+services:
+  # n8n 主服务配置
+  n8n:
+    # 使用官方 n8n 镜像
+    image: n8nio/n8n:latest
+    # 容器名称
+    container_name: n8n-local
+    # 重启策略，除非手动停止，否则总是重启
+    restart: unless-stopped
+
+    # 端口映射： 将容器的 5678 端口映射到宿主机的 5678 端口
+    ports:
+      - "5678:5678"
+
+    # 环境变量配置
+    environment:
+      - NODE_ENV=production
+      - NODE_FUNCTION_ALLOW_EXTERNAL=jsonwebtoken
+      # 自定义节点目录
+      - N8N_CUSTOM_EXTENSIONS=/data/custom
+      
+      # 基础配置
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+
+      # 认证配置
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=fengyeAI
+      # 第一次登录时需要你注册，所以这里不填密码，上述用户名自己设置
+      - N8N_BASIC_AUTH_PASSWORD=
+
+      # 数据持久化配置
+      - N8N_USER_FOLDER=/home/node/.n8n
+      - GENERIC_TIMEZONE=Asia/Shanghai
+
+      # 安全配置
+      - N8N_SECURE_COOKIE=false
+      - N8N_ENFORCE_SETIINGS_FILE_PERMISSIONS=false
+
+      #遥测和通知配置
+      - N8N_DIAGNOSTICS_ENABLED=flase
+      - N8N_VERSION_NOTIFICATIONS__ENABLED=flase
+
+      #工作流配置
+      - N8N_DEFAULT_BINARY_DATA_MODE=filesystem
+      - N8N_PERSISTED_BINARY_DATA_TTL=1440
+
+      #网络配置
+      - WEBHOOK_URL=http://localhost:5678/
+
+      #日志配置
+      - N8N_LOG_LEVEL=info
+      - N8N_LOG_OUTPUT=console
+
+    # 数据卷挂载配置
+    volumes:
+      #挂载 N8N 数据目录到宿主机，实现数据持久化
+      - D:\N8N\data:/home/node/.n8n
+      #挂载docker.socket，允许n8n执行docker操作
+      - D:\N8N\var\run\docker.sock:/var/run/docker.sock:ro
+      #共享文件夹
+      - D:\N8N\shared_files:/app/shared
+      #自定义节点 - HelloWorld节点
+      - D:\tmp\N8N_Project\N8N_while\dist:/data/custom/n8n-nodes-helloworld
+
+    #网络设置：允许主机访问宿主机服务
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "localhost:host-gateway"
+
+    #健康检查配置
+    healthcheck:
+      test: ["CMD", "wget", "--quite", "--tries=1", "--spider", "http://localhost:5678/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+      
